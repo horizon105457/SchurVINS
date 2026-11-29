@@ -62,7 +62,6 @@ void run(const rclcpp::Node::SharedPtr &node) {
       << std::setprecision(12);
   if (!metrics || !outputs)
     throw std::runtime_error("cannot open trace");
-  std::array<cv::Mat, 2> scratch;
   std::optional<Pair> pending;
   double acc = site["acceleration_si_per_count"].as<double>(),
          gyro = site["angular_velocity_si_per_count"].as<double>();
@@ -183,7 +182,6 @@ void run(const rclcpp::Node::SharedPtr &node) {
       stamps[i] = camera_vio::device_ns(accepted_imu.samples[i].time);
     const double meta_end = now();
     Pair pair;
-    pair.eyes = std::move(scratch);
     pair.received = t;
     pair.source_age = pts_age;
     pair.stamp = camera_vio::device_ns(raw.exposure_start_unwrapped_us);
@@ -229,7 +227,9 @@ void run(const rclcpp::Node::SharedPtr &node) {
     const double imu_end = now();
     auto process = [&](Pair &frame) {
       double started = now();
-      auto result = core.stereo(frame.stamp, frame.eyes);
+      std::array<cv::Mat, 2> preview_planes;
+      if (preview) preview_planes = frame.eyes; // Read-only lifetime across ownership transfer.
+      auto result = core.stereo(frame.stamp, std::move(frame.eyes));
       const double solved = now();
       if (result) {
         geometry_msgs::msg::PoseStamped msg;
@@ -257,9 +257,7 @@ void run(const rclcpp::Node::SharedPtr &node) {
         outputs << ",nan,nan,nan";
       outputs << '\n';
       if (preview)
-        preview->offer(frame.eyes, frame.stamp);
-      else
-        scratch = std::move(frame.eyes);
+        preview->offer(preview_planes, frame.stamp);
     };
     metrics << raw.frame_id << ',' << pair.stamp << ',' << raw.imu.size() << ','
             << accepted_imu.count << ',' << accepted_imu.overlaps << ','
