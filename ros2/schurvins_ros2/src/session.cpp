@@ -16,6 +16,8 @@ Session::Session(const std::string& config,const std::string& calibration,const 
   auto cfg=YAML::LoadFile(config);
   if (!cfg["use_imu"].as<bool>()) throw std::invalid_argument("stereo IMU configuration required");
   std::filesystem::create_directories(trace);
+  cfg["use_threaded_depthfilter"]=false;
+  cfg["use_async_reprojectors"]=false;
   cfg["calib_file"]=calibration;
   cfg["trace_dir"]=trace;
   impl_->vio=svo::factory::makeStereo(cfg);
