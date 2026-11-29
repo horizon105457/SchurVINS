@@ -6,6 +6,12 @@
   <maintainer email="maintainer@example.invalid">HexBot VIO maintainers</maintainer>
   <license>GPL-3.0-or-later</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>cv_bridge</depend>
+  <depend>message_filters</depend>
   <depend>eigen</depend>
   <depend>libopencv-dev</depend>
   <depend>yaml-cpp</depend>
