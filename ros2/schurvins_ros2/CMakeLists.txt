@@ -46,7 +46,7 @@ endforeach()
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64)$")
   list(APPEND CORE_SOURCES "${FAST}/src/faster_corner_10_sse.cpp")
 endif()
-add_library(schurvins_core SHARED ${CORE_SOURCES})
+add_library(schurvins_core SHARED src/session.cpp ${CORE_SOURCES})
 target_compile_definitions(schurvins_core PUBLIC SVO_USE_OPENGV SVO_DEPTHFILTER_IN_REPROJECTOR)
 target_compile_options(schurvins_core PRIVATE -Wno-deprecated-declarations
   -include "${CMAKE_CURRENT_SOURCE_DIR}/include/hexbot_vio/compat.hpp")
@@ -62,5 +62,8 @@ target_include_directories(schurvins_core PUBLIC
 target_link_libraries(schurvins_core PUBLIC Eigen3::Eigen yaml-cpp glog::glog
   gflags ${OpenCV_LIBS} ${OPENGV_LIBRARY} Boost::filesystem Boost::system Boost::thread)
 install(TARGETS schurvins_core LIBRARY DESTINATION lib)
+install(DIRECTORY include/schurvins DESTINATION include)
+ament_export_include_directories(include)
+ament_export_dependencies(OpenCV)
 ament_export_libraries(schurvins_core)
 ament_package()
