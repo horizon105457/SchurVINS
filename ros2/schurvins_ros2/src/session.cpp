@@ -41,7 +41,7 @@ bool Session::covered(int64_t ns) const {
   const auto t=ns-impl_->delay;
   return impl_->first>=0 && impl_->first<=t && t<=impl_->latest;
 }
-std::optional<Pose> Session::stereo(int64_t ns,const std::array<cv::Mat,2>& eyes) {
+std::optional<Pose> Session::stereo(int64_t ns,std::array<cv::Mat,2>&& eyes) {
   auto& s=*impl_;
   if(ns<=s.last_image || !covered(ns)) throw std::invalid_argument("stereo time or IMU coverage");
   for(size_t i=0;i<2;++i){
@@ -58,7 +58,10 @@ std::optional<Pose> Session::stereo(int64_t ns,const std::array<cv::Mat,2>& eyes
     if(s.inertial->getRelativeRotationPrior(last->getMinTimestampNanoseconds()*1e-9,ns*1e-9,false,prior))
       s.vio->setRotationIncrementPrior(prior);
   }
-  if(!s.vio->addImageBundle({eyes[0],eyes[1]},ns)) return {};
+  std::vector<cv::Mat> planes;
+  planes.reserve(2);
+  for(auto& eye:eyes) planes.emplace_back(std::move(eye));
+  if(!s.vio->addOwnedImageBundle(std::move(planes),ns)) return {};
   auto frames=s.vio->getLastFrames();
   if(!frames || frames->getMinTimestampNanoseconds()!=ns || s.vio->stage()!=svo::Stage::kTracking) return {};
   const auto transform=frames->get_T_W_B();

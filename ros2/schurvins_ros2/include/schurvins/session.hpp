@@ -17,7 +17,7 @@ class Session {
   ~Session();
   void imu(int64_t ns, const std::array<double,3>& gyro, const std::array<double,3>& accel);
   bool covered(int64_t image_ns) const;
-  std::optional<Pose> stereo(int64_t ns, const std::array<cv::Mat,2>& eyes);
+  std::optional<Pose> stereo(int64_t ns, std::array<cv::Mat,2>&& eyes);
  private:
   struct Impl;
   std::unique_ptr<Impl> impl_;

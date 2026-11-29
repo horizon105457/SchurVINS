@@ -293,6 +293,14 @@ public:
         const std::vector<cv::Mat>& imgs,
         const uint64_t timestamp);
 
+  /// Transfer ref-counted pixels; remaining aliases must be read-only.
+  bool addOwnedImageBundle(std::vector<cv::Mat> imgs, uint64_t timestamp);
+
+ private:
+  bool processImagePlanes(const std::vector<cv::Mat>& imgs, uint64_t timestamp,
+                          bool own_pixels);
+
+ public:
   void setRotationPrior(const Quaternion& R_imu_world);
   void setRotationIncrementPrior(const Quaternion& R_lastimu_newimu);
 
