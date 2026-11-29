@@ -1,0 +1,17 @@
+repositories:
+  eigen_checks:
+    type: git
+    url: https://github.com/ethz-asl/eigen_checks.git
+    version: 22a6247a3df11bc285d43d1a030f4e874a413997
+  minkindr:
+    type: git
+    url: https://github.com/ethz-asl/minkindr.git
+    version: 564f12639a8447d4d3e5e7707851424302941056
+  fast_neon:
+    type: git
+    url: https://github.com/uzh-rpg/fast_neon.git
+    version: 4914ed963aba8d2bb476551e186e4b20a206f03d
+  opengv:
+    type: git
+    url: https://github.com/ethz-asl/opengv.git
+    version: 7542b890f4d8655119c80763795475bec4667fc9
