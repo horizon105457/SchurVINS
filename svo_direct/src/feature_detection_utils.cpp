@@ -12,6 +12,7 @@
 #include <numeric>
 
 #include <fast/fast.h>
+#include <svo/direct/fast10_neon.h>
 #include <vikit/vision.h>
 #include <opencv2/imgproc/imgproc.hpp>
 #include <opencv2/highgui/highgui.hpp>
@@ -158,7 +159,10 @@ void fastDetector(
   {
     const int scale = (1<<level);
     std::vector<fast::fast_xy> fast_corners;
-#if __SSE2__
+#if defined(SCHUR_OPT_FAST10_NEON) && SCHUR_OPT_FAST10_NEON
+    fast10DetectNEON(img_pyr[level].data, img_pyr[level].cols,
+                    img_pyr[level].rows, img_pyr[level].step, threshold, fast_corners);
+#elif __SSE2__
     fast::fast_corner_detect_10_sse2(
           (fast::fast_byte*) img_pyr[level].data, img_pyr[level].cols,
           img_pyr[level].rows, img_pyr[level].step, threshold, fast_corners);
@@ -168,12 +172,16 @@ void fastDetector(
           img_pyr[level].rows, img_pyr[level].step, threshold, fast_corners);
 #else
     fast::fast_corner_detect_10(
-          (fast::fast_byte*) img_pyr[L].data, img_pyr[L].cols,
-          img_pyr[L].rows, img_pyr[L].step, threshold, fast_corners);
+          (fast::fast_byte*) img_pyr[level].data, img_pyr[level].cols,
+          img_pyr[level].rows, img_pyr[level].step, threshold, fast_corners);
 #endif
     std::vector<int> scores, nm_corners;
+#if defined(SCHUR_OPT_FAST10_NEON) && SCHUR_OPT_FAST10_NEON
+    fast10ScoreNEON(img_pyr[level].data, img_pyr[level].step, fast_corners, threshold, scores);
+#else
     fast::fast_corner_score_10((fast::fast_byte*) img_pyr[level].data, img_pyr[level].step,
                                fast_corners, threshold, scores);
+#endif
     fast::fast_nonmax_3x3(fast_corners, scores, nm_corners);
 
     const int maxw = img_pyr[level].cols-border;
@@ -186,7 +194,7 @@ void fastDetector(
       const size_t k = grid.getCellIndex(xy.x, xy.y, scale);
       if(grid.occupancy_.at(k))
         continue;
-      const float score = scores.at(i); //vk::shiTomasiScore(img_pyr[L], xy.x, xy.y);
+      const float score = scores.at(i); //vk::shiTomasiScore(img_pyr[level], xy.x, xy.y);
       if(score > corners.at(k).score)
         corners.at(k) = Corner(xy.x*scale, xy.y*scale, score, level, 0.0f);
     }
@@ -252,7 +260,7 @@ void shiTomasiDetector(
           continue;
         }
       }
-      const float score = scores.at(i); //vk::shiTomasiScore(img_pyr[L], xy.x, xy.y);
+      const float score = scores.at(i); //vk::shiTomasiScore(img_pyr[level], xy.x, xy.y);
       if(score > corners.at(occ_k).score)
       {
         corners.at(occ_k) = Corner(xy.x()*scale, xy.y()*scale, score, level, 0.0f);

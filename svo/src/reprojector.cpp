@@ -16,6 +16,9 @@
 #include <vikit/math_utils.h>
 #include <vikit/timer.h>
 
+#include <algorithm>
+#include <svo/preview_matches.h>
+namespace svo { thread_local PreviewMatches* preview_matches=nullptr; }
 namespace svo {
 
 Reprojector::Reprojector(
@@ -363,11 +366,36 @@ void matchCandidates(
       continue;
     }
 
+    auto* debug = preview_matches && frame->nframe_index_ >= 0 && frame->nframe_index_ < 2
+        ? &(*preview_matches)[frame->nframe_index_] : nullptr;
+    cv::Point2f predicted;
+    if (debug) {
+      ++debug->trials;
+      predicted = {float(candidate.cur_px.x()), float(candidate.cur_px.y())};
+    }
     ++stats.n_trials;
     FeatureWrapper feature_wrapper = frame->getEmptyFeatureWrapper();
     if(matchCandidate(frame, candidate, matcher, feature_wrapper,
                       seed_sigma2_thresh))
     {
+      if (debug) {
+        ++debug->matched;
+        if (debug->stored < debug->points.size()) {
+          auto& p = debug->points[debug->stored++];
+          p.predicted = predicted;
+          p.measured = {float(feature_wrapper.px.x()), float(feature_wrapper.px.y())};
+          p.has_previous = false;
+          if (feature_wrapper.track_id >= 0) {
+            const auto end = debug->previous.begin() + debug->previous_count;
+            const auto it = std::lower_bound(debug->previous.begin(),end,feature_wrapper.track_id,
+                [](const auto& entry,int id){return entry.first<id;});
+            if (it!=end && it->first==feature_wrapper.track_id) {
+              p.previous=it->second;
+              p.has_previous=true;
+            }
+          }
+        }
+      }
       ++stats.n_matches;
       ++frame->num_features_;
       grid.setOccupied(grid_index);

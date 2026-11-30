@@ -293,6 +293,14 @@ public:
         const std::vector<cv::Mat>& imgs,
         const uint64_t timestamp);
 
+  /// Transfer ref-counted pixels; remaining aliases must be read-only.
+  bool addOwnedImageBundle(std::vector<cv::Mat> imgs, uint64_t timestamp);
+
+ private:
+  bool processImagePlanes(const std::vector<cv::Mat>& imgs, uint64_t timestamp,
+                          bool own_pixels);
+
+ public:
   void setRotationPrior(const Quaternion& R_imu_world);
   void setRotationIncrementPrior(const Quaternion& R_lastimu_newimu);
 
@@ -349,6 +357,7 @@ public:
   inline double lastProcessingTime() const { return timer_.getTime(); }
 
   /// Get the number of feature observations of the last frame.
+  size_t visualUpdateEdges() const { return visual_update_edges_; }
   inline size_t lastNumObservations() const { return num_obs_last_; }
 
   /// EXPERIMENTAL Set Bundle-Adjuster handler
@@ -431,6 +440,7 @@ public:
   /// @}
 
 protected:
+  size_t visual_update_edges_ = 0;
   Stage stage_;                 //!< Current stage of the algorithm.
   bool set_reset_;              //!< Flag that the user can set. Will reset the system before the next iteration.
   bool set_start_;              //!< Flag the user can set to start the system when the next image is received.

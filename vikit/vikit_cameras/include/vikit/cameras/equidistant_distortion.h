@@ -21,7 +21,8 @@ public:
   {
   }
 
-  EquidistantDistortion(const Eigen::VectorXd& parameters)
+  EquidistantDistortion(const Eigen::VectorXd& parameters, bool bracket_inverse = false)
+    : bracket_inverse_(bracket_inverse)
   {
     CHECK(parameters.size() == 4);
     k1_ = parameters(0);
@@ -97,6 +98,25 @@ public:
   inline void undistort(double& x, double& y) const
   {
     const double thetad = std::sqrt(x * x + y * y);
+    if (thetad < kRThresh) return;
+    if (bracket_inverse_) {
+      // Invert the monotone forward polynomial over the front hemisphere.
+      double lower = 0.0;
+      double upper = std::acos(0.0);
+      double theta = std::atan(thetad);
+      for (int i = 0; i < 32; ++i) {
+        const double residual = thetad_from_theta(theta) - thetad;
+        if (std::abs(residual) < 1e-12) break;
+        if (residual > 0.0) upper = theta;
+        else lower = theta;
+        const double next = theta - residual / deriv_thetad_from_theta(theta);
+        theta = next > lower && next < upper ? next : 0.5 * (lower + upper);
+      }
+      const double scale = std::tan(theta) / thetad;
+      x *= scale;
+      y *= scale;
+      return;
+    }
     double theta = thetad;
     for (int i = 0; i < 5; ++i)
     {
@@ -137,6 +157,7 @@ public:
     return distortion;
   }
 
+  bool bracket_inverse_ = false;
   double k1_ = 0;  // Radial distortion factor 1
   double k2_ = 0;  // Radial distortion factor 2
   double k3_ = 0;  // Radial distortion factor 3

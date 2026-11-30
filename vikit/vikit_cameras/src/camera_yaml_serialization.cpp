@@ -69,7 +69,8 @@ bool convert<std::shared_ptr<vk::cameras::CameraGeometryBase> >::decode(
                     image_width, image_height,
                     vk::cameras::PinholeProjection<vk::cameras::EquidistantDistortion>(
                       intrinsics,
-                      vk::cameras::EquidistantDistortion(distortion_parameters))));
+                      vk::cameras::EquidistantDistortion(distortion_parameters,
+                        distortion_config["bracket_inverse"].as<bool>(false)))));
       }
       else if(camera_type == "pinhole" && distortion_type == "fisheye")
       {
@@ -145,6 +146,7 @@ void encodeDistortion(
 {
   CHECK_NOTNULL(distortion_node);
   (*distortion_node)["type"] = "equidistant";
+  if (distortion.bracket_inverse_) (*distortion_node)["bracket_inverse"] = true;
   Eigen::VectorXd parameters(4, 1);
   parameters << distortion.k1_, distortion.k2_, distortion.k3_, distortion.k4_;
   (*distortion_node)["parameters"] = parameters;

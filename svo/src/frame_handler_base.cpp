@@ -188,6 +188,20 @@ FrameHandlerBase::~FrameHandlerBase()
 //------------------------------------------------------------------------------
 bool FrameHandlerBase::addImageBundle(const std::vector<cv::Mat>& imgs, const uint64_t timestamp)
 {
+  return processImagePlanes(imgs, timestamp, false);
+}
+
+bool FrameHandlerBase::addOwnedImageBundle(std::vector<cv::Mat> imgs, uint64_t timestamp)
+{
+  for (const cv::Mat& img : imgs)
+    if (!img.u || img.type() != CV_8UC1)
+      throw std::invalid_argument("owned stereo requires ref-counted mono8 planes");
+  return processImagePlanes(imgs, timestamp, true);
+}
+
+bool FrameHandlerBase::processImagePlanes(const std::vector<cv::Mat>& imgs,
+                                          uint64_t timestamp, bool own_pixels)
+{
   if (last_frames_)
   {
     // check if the timestamp is valid
@@ -214,7 +228,7 @@ bool FrameHandlerBase::addImageBundle(const std::vector<cv::Mat>& imgs, const ui
   {
     frames.push_back(
         std::make_shared < Frame
-            > (cams_->getCameraShared(i), imgs[i].clone(), timestamp, options_.img_align_max_level + 1));
+            > (cams_->getCameraShared(i), own_pixels ? imgs[i] : imgs[i].clone(), timestamp, options_.img_align_max_level + 1));
     frames.back()->set_T_cam_imu(cams_->get_T_C_B(i));
     frames.back()->setNFrameIndex(i);
   }
@@ -412,6 +426,7 @@ bool FrameHandlerBase::addFrameBundle(const FrameBundlePtr& frame_bundle)
   }
 
   // Perform tracking.
+  visual_update_edges_ = 0;
   update_res_ = processFrameBundle();
 
   // We start the backend first, since it is the most time crirical
@@ -877,6 +892,7 @@ size_t FrameHandlerBase::optimizePose()
   }
   SVO_DEBUG_STREAM(
       "PoseOptimizer:" << "\t ErrInit = " << pose_optimizer_->stats_.reproj_error_before << "\t ErrFin = " << pose_optimizer_->stats_.reproj_error_after << "\t nObs = " << sfba_n_edges_final);
+  visual_update_edges_ = sfba_n_edges_final;
   return sfba_n_edges_final;
 }
 
