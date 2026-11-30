@@ -1,5 +1,6 @@
 #include <cstddef>
 #include "im2d.h"
+#include <hexbot_vio/tag_initialization.hpp>
 #include "input_layout.hpp"
 
 #include <opencv2/imgproc.hpp>
@@ -53,6 +54,8 @@ void run(const rclcpp::Node::SharedPtr &node) {
   auto site = YAML::LoadFile(settings)["/schurvins"]["ros__parameters"];
   cv::setNumThreads(1);
   schurvins::Session core(config, calibration, trace);
+  hexbot_vio::TagInitialization tag(*node,core.rig());
+  const bool track_tag = node->get_parameter("tag_id").as_int() >= 0;
   auto pose =
       node->create_publisher<geometry_msgs::msg::PoseStamped>("/vio/pose", rclcpp::QoS(1).reliable());
   std::unique_ptr<Preview> preview;
@@ -243,7 +246,7 @@ void run(const rclcpp::Node::SharedPtr &node) {
       double started = now();
       std::array<cv::Mat, 2> preview_planes;
       const bool preview_frame=preview && preview->begin();
-      if (preview_frame) preview_planes = frame.eyes; // Read-only lifetime across ownership transfer.
+      if (preview_frame || track_tag) preview_planes = frame.eyes; // Read-only lifetime across ownership transfer.
       auto result = core.stereo(frame.stamp, std::move(frame.eyes));
       const double solved = now();
       if (result) {
@@ -272,6 +275,16 @@ void run(const rclcpp::Node::SharedPtr &node) {
       } else
         outputs << ",nan,nan,nan,nan,nan,nan,nan";
       outputs << '\n';
+      if (track_tag) {
+        Eigen::Isometry3d body=Eigen::Isometry3d::Identity();
+        if (result) {
+          const auto& q=result->xyzw;
+          body.linear()=Eigen::Quaterniond(q[3],q[0],q[1],q[2]).toRotationMatrix();
+          body.translation()=Eigen::Map<const Eigen::Vector3d>(result->xyz.data());
+        }
+        tag.process(result ? preview_planes[0] : cv::Mat(),preview_planes[1],
+                    rclcpp::Time(frame.stamp),body,result && core.visualUpdateEdges()>=20);
+      }
       if (preview_frame)
         preview->offer(preview_planes, frame.stamp);
     };

@@ -1,0 +1,11 @@
+input: unixfd
+resolution: [640, 400]
+core: ../online/core.yaml
+calibration: ../online/stereo.yaml
+site: /etc/camera-vio/estimator.yaml
+cpu: 4
+tag:
+  tag_id: 0
+  tag_family: 36h12
+  tag_size_m: 0.200
+  tag_frame: map

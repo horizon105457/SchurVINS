@@ -6,7 +6,7 @@ from pathlib import Path
 import yaml
 
 parser = argparse.ArgumentParser(description="Run one installed SchurVINS profile")
-parser.add_argument("profile", choices=["euroc", "online"])
+parser.add_argument("profile", choices=["euroc", "online", "tag"])
 parser.add_argument("--dataset", type=Path, help="EuRoC mav0 directory")
 parser.add_argument("--output", type=Path, required=True)
 parser.add_argument("--max-groups", type=int, default=0)
@@ -44,5 +44,10 @@ else:
                "-p", f"imu_diagnostics:={str(args.diagnostics).lower()}"]
 if args.preview and profile["input"]=="unixfd":
     command.extend(["-p","debug_preview:=true","-p",f"preview_hz:={args.preview_hz}"])
+if "tag" in profile:
+    if args.diagnostics:
+        command.extend(["-p", f"tag_diagnostic_dir:={out}"])
+    for key, value in profile["tag"].items():
+        command.extend(["-p", f"{key}:={value}"])
 os.sched_setaffinity(0, {profile["cpu"]})
 os.execv(command[0], command)

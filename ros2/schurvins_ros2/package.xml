@@ -12,6 +12,8 @@
   <depend>libgoogle-glog-dev</depend>
   <depend>libgflags-dev</depend>
   <depend>boost</depend>
+  <depend>std_msgs</depend>
+  <depend>tf2_ros</depend>
   <depend>rclcpp</depend>
   <depend>sensor_msgs</depend>
   <depend>geometry_msgs</depend>

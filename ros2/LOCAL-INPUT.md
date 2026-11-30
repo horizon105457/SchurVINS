@@ -33,3 +33,34 @@ container, provide the board librga.so at /usr/local/lib/librga.so, and run:
 The module's equidistant calibration enables bracket_inverse. This inverts
 its monotone forward lens polynomial in the front hemisphere. Revalidate
 pixel round-trip error if the lens coefficients or resolution change.
+
+## Fixed Tag map initialization
+
+The local ros2-jazzy-tag-init branch builds into /work/install-tag. Use the same
+native build command with that install prefix, then run:
+
+    ros2/run-board tag --output /runs/tag-trial --max-groups 1800 --diagnostics
+
+Tag mode uses the board bridge's local DDS domain 87. The online and EuRoC
+profiles retain isolated DDS networking. In Lichtblick select map as the 3D
+fixed frame, enable TF, and display /vio/tag_pose. Observe /vio/tag_status
+while waiting. /vio/pose is the unanchored pose in vio_world and can appear
+before the map exists. Use a new output directory on each start.
+
+The tag profile reuses the online calibration and defines MIP 36h12 ID 0
+with printed outer marker side 0.200 m. The module IMU is the body origin.
+map is gravity-level with its origin at the fixed tag center, +X along the
+horizontal projection of the tag front normal and +Y completing the right-handed
+frame. The transforms are map -> vio_world -> camera_imu_frame.
+
+Initialization requires five consecutive healthy VIO frames (at least 20 edges
+in the actual current visual update). Up to five latest-frame observations per
+second use both eyes, IPPE hypotheses, stereo reprojection and a confidence
+gate. Three accepted consistent observations confirm alignment. Frames with
+nearly identical viewpoints do not independently tighten the covariance.
+If status remains insufficient_information, keep both eyes on the tag and
+translate gently to provide a second view. Once ready, hiding the tag preserves
+the map alignment. A visible tag is checked again at most once per second;
+its reprojection residual is logged without changing the alignment. A new
+process must reacquire the anchor. Real-time visual-inertial odometry remains
+subject to drift during occlusion.
