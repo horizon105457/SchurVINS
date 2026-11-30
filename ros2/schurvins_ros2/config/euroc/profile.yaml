@@ -1,0 +1,5 @@
+input: euroc
+resolution: [752, 480]
+core: core.yaml
+calibration: stereo.yaml
+cpu: 4

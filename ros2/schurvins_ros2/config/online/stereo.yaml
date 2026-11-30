@@ -1,0 +1,119 @@
+cameras:
+- T_B_C:
+    cols: 4
+    data:
+    - 0.9999835668660917
+    - 0.005274802131674444
+    - -0.002245542304340284
+    - -0.03130695114197661
+    - -0.005268728187402202
+    - 0.9999824689763815
+    - 0.0027022663058234773
+    - 4.0366550047352636e-05
+    - 0.00225975685775542
+    - -0.002690390747084536
+    - 0.9999938276292369
+    - 0.029736762612681475
+    - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+    rows: 4
+  camera:
+    distortion:
+      parameters:
+        cols: 1
+        data:
+        - 0.23813444540565631
+        - 0.4757784141522508
+        - -0.4348573216861243
+        - 0.14584226595909475
+        rows: 4
+      type: equidistant
+      bracket_inverse: true
+    image_height: 400
+    image_width: 640
+    intrinsics:
+      cols: 1
+      data:
+      - 201.39299411936474
+      - 201.39032414488668
+      - 321.3034399382919
+      - 202.18306045744123
+      rows: 4
+    label: left
+    line-delay-nanoseconds: 0
+    type: pinhole
+- T_B_C:
+    cols: 4
+    data:
+    - 0.9999768391097292
+    - 0.0047476885710629165
+    - -0.004876545636725526
+    - 0.03130695114197661
+    - -0.0047313601946712145
+    - 0.9999831808215246
+    - 0.003354445524181344
+    - -4.0366550047352636e-05
+    - 0.004892389479911527
+    - -0.0033312951383235386
+    - 0.9999824833455228
+    - 0.030263237387318523
+    - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+    rows: 4
+  camera:
+    distortion:
+      parameters:
+        cols: 1
+        data:
+        - 0.24695278035721768
+        - 0.43912975081235983
+        - -0.3657151482466935
+        - 0.10896757086780598
+        rows: 4
+      type: equidistant
+      bracket_inverse: true
+    image_height: 400
+    image_width: 640
+    intrinsics:
+      cols: 1
+      data:
+      - 200.98458406118593
+      - 201.03400131215577
+      - 320.9455925684279
+      - 201.7154235134141
+      rows: 4
+    label: right
+    line-delay-nanoseconds: 0
+    type: pinhole
+imu_initialization:
+  acc_bias:
+  - 0.0
+  - 0.0
+  - 0.0
+  acc_bias_sigma: 0.02
+  omega_bias:
+  - 0.0
+  - 0.0
+  - 0.0
+  omega_bias_sigma: 0.001
+  velocity:
+  - 0.0
+  - 0.0
+  - 0.0
+  velocity_sigma: 0.1
+imu_params:
+  acc_max: 39.2266
+  delay_imu_cam: -0.00709
+  g: 9.80665
+  imu_rate: 300
+  max_imu_delta_t: 0.01
+  omega_max: 17.5
+  sigma_acc_bias_c: 0.001
+  sigma_acc_c: 0.016
+  sigma_omega_bias_c: 0.0001
+  sigma_omega_c: 0.000282
+label: scam2611080237_imu_stereo

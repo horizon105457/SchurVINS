@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+import argparse
+import os
+from pathlib import Path
+
+import yaml
+
+parser = argparse.ArgumentParser(description="Run one installed SchurVINS profile")
+parser.add_argument("profile", choices=["euroc", "online"])
+parser.add_argument("--dataset", type=Path, help="EuRoC mav0 directory")
+parser.add_argument("--output", type=Path, required=True)
+parser.add_argument("--max-groups", type=int, default=0)
+parser.add_argument("--diagnostics", action="store_true")
+parser.add_argument("--preview", action="store_true")
+parser.add_argument("--preview-hz", type=float, default=7.0)
+args = parser.parse_args()
+if not 5 <= args.preview_hz <= 10:
+    parser.error("--preview-hz must be between 5 and 10")
+bin_dir = Path(__file__).resolve().parent
+directory = bin_dir.parents[1] / "share/schurvins_ros2/config" / args.profile
+profile = yaml.safe_load((directory / "profile.yaml").read_text())
+core = directory / profile["core"]
+calibration = directory / profile["calibration"]
+cameras = yaml.safe_load(calibration.read_text())["cameras"]
+if len(cameras) != 2 or any([c["camera"]["image_width"], c["camera"]["image_height"]] != profile["resolution"] for c in cameras):
+    parser.error("profile resolution differs from calibration")
+out = args.output.resolve()
+out.mkdir(parents=True, exist_ok=False)
+if args.diagnostics and profile["input"] == "unixfd":
+    options = yaml.safe_load(core.read_text())
+    options["trace_statistics"] = True
+    core = out / "core-with-trace.yaml"
+    core.write_text(yaml.safe_dump(options))
+if profile["input"] == "euroc":
+    if args.dataset is None or not (args.dataset / "cam0/data.csv").is_file():
+        parser.error("--dataset must point to the EuRoC mav0 directory")
+    command = [bin_dir / "schur_euroc", core, calibration, args.dataset.resolve(), out]
+else:
+    if args.dataset:
+        parser.error("--dataset applies to EuRoC")
+    command = [bin_dir / "stereo_vio", "--ros-args", "-p", f"config_file:={core}",
+               "-p", f"calibration_file:={calibration}", "-p", f"site_file:={profile['site']}",
+               "-p", f"trace_dir:={out}", "-p", f"max_groups:={args.max_groups}",
+               "-p", f"imu_diagnostics:={str(args.diagnostics).lower()}"]
+if args.preview and profile["input"]=="unixfd":
+    command.extend(["-p","debug_preview:=true","-p",f"preview_hz:={args.preview_hz}"])
+os.sched_setaffinity(0, {profile["cpu"]})
+os.execv(command[0], command)

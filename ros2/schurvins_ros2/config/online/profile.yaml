@@ -1,0 +1,6 @@
+input: unixfd
+resolution: [640, 400]
+core: core.yaml
+calibration: stereo.yaml
+site: /etc/camera-vio/estimator.yaml
+cpu: 4
